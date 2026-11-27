@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="b2d29c5e-e182-4c2d-85b0-1b286a666e7d" >
+		<http:listener-connection host="localhost" port="8081" />
+	</http:listener-config>
+	<flow name="schedulerFlow1" doc:id="a7e8b830-2a8d-4dfb-a8e2-1536802e2559" >
+		<http:listener doc:name="Listener" doc:id="0d53356c-65a4-4fcf-845b-c6b84ea9aef0" config-ref="HTTP_Listener_config" path="scheduler"/>
+		<set-payload value='#[[&#10;    {&#10;        accountID: 1234,&#10;        first_name: "dhanu",&#10;        last_name: "jaya",&#10;        birth_date: "15/02/2002",&#10;        Department: "IT",&#10;        Address: "dharma_varam",&#10;        email: "jdhanush944@gmail.com",&#10;        mobile: 8143855524&#10;    },&#10;    {&#10;        accountID: 2345,&#10;        first_name: "seena",&#10;        last_name: "jilakara",&#10;        birth_date: "20/08/1975",&#10;        Department: "social_service",&#10;        Address: "anantapur",&#10;        email: "dhanush@gmail.com",&#10;        mobile: 8143855524&#10;    }&#10;]]' doc:name="Set Payload" doc:id="65b872f5-290b-4c41-af1c-268490588355" />
+		<logger level="INFO" doc:name="Logger" doc:id="c3ebce47-08d5-4011-8e91-f317066e1f3a" message="#[payload]"/>
+		<ee:transform doc:name="Transform Message" doc:id="25e644eb-2514-4aac-9354-a7d46da8a1a7" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="schedulerFlow" doc:id="9101ad32-8035-4328-a82b-23ba99e3a29f" >
+		<scheduler doc:name="Scheduler" doc:id="2c67cb37-fe24-47da-8661-3db27b74c237" >
+			<scheduling-strategy >
+				<fixed-frequency frequency="1" timeUnit="MINUTES"/>
+			</scheduling-strategy>
+		</scheduler>
+		<set-variable value="#[now()]" doc:name="Set Variable" doc:id="ad8cfa0d-011e-426a-99fe-8c2dc112f54a" variableName="current_trigger"/>
+		<os:retrieve doc:name="Retrieve" doc:id="0b94680d-3123-4431-ad1a-b90a56417bf0" key="last_successful_timestamp">
+			<os:default-value ><![CDATA[#[(vars.currentTrigger as String) ++ " - PT1M"]]]></os:default-value>
+		</os:retrieve>
+		<set-variable value="#[now() - |PT1M|]" doc:name="Set Variable" doc:id="31d897c7-cea5-402c-9e42-03b777e63a9c" variableName="from_date"/>
+		<logger level="INFO" doc:name="Logger" doc:id="12c013d0-ea48-42e4-9737-e78a6514781d" message='#[{&#10;	currenttrigger : vars.current_trigger,&#10;	 fromdate: vars.from_date&#10;}]'/>
+		<ee:transform doc:name="Transform Message" doc:id="18be0115-0502-4642-82c2-751effbf5518" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	currenttrigger : vars.current_trigger,
+	 fromdate: vars.from_date
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>
